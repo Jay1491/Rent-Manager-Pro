@@ -5,14 +5,25 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
+import { AppLayout } from "@/components/layout/app-layout";
+import Dashboard from "@/pages/dashboard";
+import PgsPage from "@/pages/pgs/index";
+import PgDetailsPage from "@/pages/pgs/[id]";
+import TenantsPage from "@/pages/tenants/index";
+import PaymentsPage from "@/pages/payments/index";
+
 function Router() {
   return (
-    <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
-      <Route component={NotFound} />
-    </Switch>
+    <AppLayout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/pgs" component={PgsPage} />
+        <Route path="/pgs/:id" component={PgDetailsPage} />
+        <Route path="/tenants" component={TenantsPage} />
+        <Route path="/payments" component={PaymentsPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
   );
 }
 
