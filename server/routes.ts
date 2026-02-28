@@ -80,14 +80,16 @@ export async function registerRoutes(
 
   app.post(api.roomTypes.create.path, async (req: any, res) => {
     try {
+      console.log("Received room type creation request:", req.params.pgId, req.body);
       const input = api.roomTypes.create.input.parse(req.body);
       const roomType = await storage.createRoomType({ ...input, pgId: req.params.pgId });
       res.status(201).json(roomType);
     } catch (err) {
+      console.error("Room type creation error:", err);
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
-      throw err;
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

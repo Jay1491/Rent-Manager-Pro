@@ -23,19 +23,30 @@ export function useCreateRoomType(pgId: string) {
   return useMutation({
     mutationFn: async (data: Omit<CreateRoomTypeRequest, 'pgId'>) => {
       const url = buildUrl(api.roomTypes.create.path, { pgId });
+      console.log("Creating room type at:", url, data);
       const res = await fetch(url, {
         method: api.roomTypes.create.method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to create room type");
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to create room type");
+      }
       return api.roomTypes.create.responses[201].parse(await res.json());
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.roomTypes.list.path, pgId] });
       toast({ title: "Success", description: "Room type added successfully." });
     },
+    onError: (error: Error) => {
+      toast({ 
+        title: "Error", 
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   });
 }
 

@@ -58,16 +58,24 @@ export default function PgDetailsPage() {
       rentOptions: { monthly: data.monthlyRent },
     };
 
+    console.log("Submitting room type configuration:", payload);
+
     if (editingRoom) {
       updateRoomType.mutate({ id: editingRoom.id, data: payload }, {
         onSuccess: () => {
           setIsDialogOpen(false);
           setEditingRoom(null);
+        },
+        onError: (error) => {
+          console.error("Update failed:", error);
         }
       });
     } else {
       createRoomType.mutate(payload, {
-        onSuccess: () => setIsDialogOpen(false)
+        onSuccess: () => setIsDialogOpen(false),
+        onError: (error) => {
+          console.error("Creation failed:", error);
+        }
       });
     }
   };
