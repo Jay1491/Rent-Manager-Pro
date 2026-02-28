@@ -23,7 +23,8 @@ import { insertRoomTypeSchema, roomTypeEnum } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 
 // Extend schema for form to handle string to number coercion for rent Options
-const formSchema = insertRoomTypeSchema.omit({ pgId: true }).extend({
+const formSchema = z.object({
+  type: z.enum(roomTypeEnum.enumValues),
   capacity: z.coerce.number().min(1, "Capacity must be at least 1"),
   monthlyRent: z.coerce.number().min(1, "Rent is required"),
 });
@@ -47,36 +48,28 @@ export default function PgDetailsPage() {
     defaultValues: {
       type: "AC",
       capacity: 1,
-      monthlyRent: 0,
+      monthlyRent: 1000,
     },
   });
 
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     const payload = {
       type: data.type,
-      capacity: data.capacity,
-      rentOptions: { monthly: data.monthlyRent },
+      capacity: Number(data.capacity),
+      rentOptions: { monthly: Number(data.monthlyRent) },
     };
 
-    console.log("Submitting room type configuration:", payload);
-
-    if (editingRoom) {
-      updateRoomType.mutate({ id: editingRoom.id, data: payload }, {
-        onSuccess: () => {
-          setIsDialogOpen(false);
-          setEditingRoom(null);
-        },
-        onError: (error) => {
-          console.error("Update failed:", error);
-        }
-      });
-    } else {
-      createRoomType.mutate(payload, {
-        onSuccess: () => setIsDialogOpen(false),
-        onError: (error) => {
-          console.error("Creation failed:", error);
-        }
-      });
+    try {
+      if (editingRoom) {
+        await updateRoomType.mutateAsync({ id: editingRoom.id, data: payload });
+      } else {
+        await createRoomType.mutateAsync(payload);
+      }
+      setIsDialogOpen(false);
+      setEditingRoom(null);
+      form.reset({ type: "AC", capacity: 1, monthlyRent: 1000 });
+    } catch (error: any) {
+      console.error("Submission failed:", error);
     }
   };
 
@@ -104,7 +97,7 @@ export default function PgDetailsPage() {
           setIsDialogOpen(open);
           if (!open) {
             setEditingRoom(null);
-            form.reset({ type: "AC", capacity: 1, monthlyRent: 0 });
+            form.reset({ type: "AC", capacity: 1, monthlyRent: 1000 });
           }
         }}>
           <DialogTrigger asChild>
@@ -148,7 +141,11 @@ export default function PgDetailsPage() {
                       <FormItem>
                         <FormLabel>Capacity (Beds)</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} />
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={(e) => field.onChange(e.target.value === "" ? "" : Number(e.target.value))}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -162,15 +159,22 @@ export default function PgDetailsPage() {
                     <FormItem>
                       <FormLabel>Monthly Rent (₹)</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} />
+                        <Input 
+                          type="number" 
+                          {...field} 
+                          onChange={(e) => field.onChange(e.target.value === "" ? "" : Number(e.target.value))}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <div className="flex justify-end pt-4">
-                  <Button type="submit" disabled={createRoomType.isPending || updateRoomType.isPending}>
-                    Save Configuration
+                  <Button 
+                    type="submit"
+                    disabled={createRoomType.isPending || updateRoomType.isPending}
+                  >
+                    {createRoomType.isPending || updateRoomType.isPending ? "Saving..." : "Save Configuration"}
                   </Button>
                 </div>
               </form>
